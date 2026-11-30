@@ -1,81 +1,44 @@
 # CrSBr PL Scout
 
-In my undergraduate project, I put mechanically exfoliated CrSBr on patterned substrates with three ridge directions. I make a separate PL map for each flake and ridge. The awkward part is deciding which pixels are worth measuring again: most spectra look similar, but a few have a different peak shape or position.
+I work with CrSBr flakes on ridge-patterned substrates. After making a PL map, I usually look through the spectra and decide which places are worth measuring again. Most points are similar; a few have a different peak shape or position. This is my first attempt to make that sorting step less manual.
 
 The PL maps I collected in the lab are subject to data-sharing restrictions, so I cannot upload those measurements to a public GitHub repository. I generated the example spectra here to show how the code works and to let other people run it without access to my lab files. The example is only a check of the workflow; it is not experimental evidence that the method finds unusual CrSBr behaviour reliably.
 
-I made this small project to help with that first pass. It reads PL maps, sets aside weak signals, and gives me a short list of places to check. I still need to measure and check the suggested places myself.
+![Synthetic PL map example](example_results/synthetic_demo.png)
 
-The first version only compared points within each map. This second version also compares maps from different specimens with the same ridge direction.
+*Generated example, not experimental CrSBr data. The bright row was deliberately added to check whether the program would find it.*
 
-![A generated unusual region and a false alarm from background signal](figures/overview.png)
-
-*This figure uses generated spectra, not my experimental data. The dark outline shows the region put into the generator. Yellow pixels are the program's suggestions. In the second row, the suggestion is caused by a simulated background signal.*
-
-## Why three directions?
-
-My substrate has ridges that apply strain along the CrSBr **a** axis, at **45°**, or along the **b** axis. A PL mapping file covers one flake on one ridge, so there can be several maps for the same specimen. I have made the ridge substrates and carried out the exfoliation, dry transfer, PL, Raman and AFM measurements. Different places can respond differently, which is why I care about finding unusual local spectra instead of only looking at an average.
-
-## What the scripts do
-
-- `strainpl.py` looks **within one map**. It puts the measured spectra back on the scan grid, checks whether each point has enough signal, and ranks the unusual spectral shapes. The scan is assumed to go in the same direction on every row.
-- `cross_sample.py` looks **across specimens**. It compares maps with the same ridge direction against specimens that I have already marked as ordinary. It asks for a small connected area of unusual pixels, rather than trusting one isolated point.
-- The included example is entirely synthetic. It has three deliberately unusual regions and one region with a simulated background signal. That background region is also flagged, which is why I need to check candidates experimentally.
-
-This is a simple reference-and-threshold method. It is **not** a neural network, an automated microscope, or a tool that identifies a new phase.
-
-## Try the example
-
-With Python installed, run these commands from the repository folder:
+## Try it without any data files
 
 ```bash
 python -m pip install -r requirements.txt
-python cross_sample.py benchmark --seed 2026 --out results/synthetic
+python strainpl.py demo --out results/demo
 ```
 
-Open `results/synthetic/benchmark.png` to see the generated labels next to the suggested regions. `sample_comparison.csv` lists the held-out maps in score order, and `false_positives.csv` lists suggested pixels that were not generated as unusual material regions. The same seed should reproduce the example in `examples/synthetic/`.
+The command makes a new synthetic map and saves a figure in `results/demo/`. The included picture above was made the same way.
 
-For a quick single-map picture without a TDMS file:
+## Use a TDMS mapping file
 
-```bash
-python strainpl.py demo --out results/single_map
-```
-
-## Using my own TDMS maps
-
-I keep the experimental files outside this public repository. `manifest.example.csv` shows the columns needed to list them. One row means one map. After making a **private** manifest with the right paths:
+Copy `manifest.example.csv` and replace its example paths with your own file paths. Each line describes **one map from one flake on one ridge**. Keep that private manifest and the TDMS files outside this repository. Then run:
 
 ```bash
 python strainpl.py analyse --manifest path/to/private_manifest.csv --out results/my_maps
 ```
 
-For the across-specimen comparison, the reference IDs must be specimens I have checked independently. The following IDs are only an example:
+The output includes a map image, `candidates.csv` with points to review, and `inventory.csv` with the number of measured and usable points. If I want to understand why a particular point was included or excluded, I use:
 
 ```bash
-python cross_sample.py compare --manifest path/to/private_manifest.csv --reference-samples 1 4 8 --out results/my_comparison
+python strainpl.py explain --manifest path/to/private_manifest.csv --sample 8 --orientation a --point 237
 ```
 
-The current comparison expects maps of the same ridge direction to have the same wavelength axis. `a`, `45` and `b` describe the **direction of applied strain**, not a measured strain value. The program does not infer strain from the filename.
+The sample number and point above are just examples. Replace them with values from your own manifest and output.
 
-## What I would check next
+## How I read the results
 
-The synthetic example finds all three regions I put in, but it also makes false suggestions from a background signal. On real samples I would revisit those positions, compare with AFM and neighbouring spectra, and check focus, laser power and substrate background. I would only report detection performance after marking real normal, unusual and artifact regions by hand and testing on whole specimens that were not used as references.
+The program removes a background level, estimates noise, and compares the **shape** of each usable spectrum with a typical spectrum from that map. A larger shape score means “look at this point again.” It does not mean “new phase.” Weak or missing points are not ranked, and changes in PL intensity are shown separately from changes in shape.
 
-This is also the part of the problem that interests me for future autonomous microscopy: choosing useful places to measure next while keeping track of uncertainty and experimental artifacts.
+My scans go across each row in the same direction. The file names give the grid size. In my manifest, `a`, `45`, and `b` mean strain applied along the CrSBr a axis, at 45 degrees, or along the b axis. They are labels for the ridge direction, not measured strain values.
 
-## Folder guide
+This version compares points **within a map**, so a whole flake with a different spectrum might still look ordinary to this program. I plan to compare different specimens in a later version. Any flagged point still needs a repeat measurement and checks against focus, substrate background and AFM information.
 
-```text
-crsbr-pl-scout/
-├── README.md                 start here
-├── figures/overview.png      homepage figure, generated data
-├── cross_sample.py           compare specimens; generate the example
-├── strainpl.py               inspect individual TDMS maps
-├── make_cover.py             redraw the homepage figure
-├── manifest.example.csv      example input list, no private paths
-├── examples/synthetic/       generated labels, results and error cases
-├── docs/                     Chinese walkthroughs
-├── requirements.txt          Python packages
-└── LICENSE                   MIT license
-```
-
+No experimental spectra are included here. I will only share real measurements after checking that my lab permits it. The code is under the MIT license; a Chinese walkthrough is in `TUTORIAL_zh.md`.
