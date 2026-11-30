@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+private_manifest.csv
+data/
+results/
+*.tdms
+*.tdms_index
