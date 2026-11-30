@@ -1,4 +1,0 @@
-sample_id,orientation,cell_type,tdms_path,laser_mw,exposure_ms,note
-sample_01,a,A,/path/to/private/sample_01_a.tdms,0.5,1000,
-sample_01,45,A,/path/to/private/sample_01_45.tdms,0.5,1000,
-sample_01,b,A,/path/to/private/sample_01_b.tdms,0.5,1000,
