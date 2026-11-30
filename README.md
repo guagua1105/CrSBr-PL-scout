@@ -2,7 +2,7 @@
 
 I work with CrSBr flakes on ridge-patterned substrates. After making a PL map, I usually look through the spectra and decide which places are worth measuring again. Most points are similar; a few have a different peak shape or position. This is my first attempt to make that sorting step less manual.
 
-This first version looks at **one PL map at a time**. It reads my TDMS format, puts the spectra back on a grid, checks which points have enough signal, and ranks the unusual spectral shapes for me to inspect. It does not decide what caused a difference.
+The PL maps I collected in the lab are subject to data-sharing restrictions, so I cannot upload those measurements to a public GitHub repository. I generated the example spectra here to show how the code works and to let other people run it without access to my lab files. The example is only a check of the workflow; it is not experimental evidence that the method finds unusual CrSBr behaviour reliably.
 
 ![Synthetic PL map example](example_results/synthetic_demo.png)
 
